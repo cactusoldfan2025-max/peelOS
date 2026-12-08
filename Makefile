@@ -106,12 +106,12 @@ iso: all rpi3 app-packages
 	genisoimage -quiet -R -J -V PEELOS -o $(BUILD_DIR)/peelOS.iso $(BUILD_DIR)/iso-root
 
 qemu: $(BUILD_DIR)/peelos-virt.elf
-	qemu-system-aarch64 -M virt,gic-version=2 -cpu cortex-a53 -m 256M \
+	qemu-system-aarch64 -M virt,gic-version=2 -nodefaults -cpu cortex-a53 -m 256M \
 		-device ramfb -display gtk -serial stdio -monitor none \
 		-kernel $(BUILD_DIR)/peelos-virt.elf
 
 qemu-headless: $(BUILD_DIR)/peelos-virt.elf
-	qemu-system-aarch64 -M virt,gic-version=2 -cpu cortex-a53 -m 256M \
+	qemu-system-aarch64 -M virt,gic-version=2 -nodefaults -cpu cortex-a53 -m 256M \
 		-device ramfb -display none -serial stdio -monitor none \
 		-kernel $(BUILD_DIR)/peelos-virt.elf
 
