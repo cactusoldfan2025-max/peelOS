@@ -1,0 +1,72 @@
+name: Build peelOS
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, smoke-test, and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install native and cross toolchains
+        run: |
+          sudo apt-get update
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates curl make \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            gcc-arm-none-eabi binutils-arm-none-eabi \
+            qemu-system-arm genisoimage
+
+      - name: Install Rust nightly and bare-metal targets
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          "$HOME/.cargo/bin/rustup" toolchain install nightly --profile minimal --component rust-src
+          "$HOME/.cargo/bin/rustup" target add --toolchain nightly aarch64-unknown-none armv7a-none-eabi
+
+      - name: Build and test PEPKG app packages
+        run: make package-test
+
+      - name: Build QEMU and Raspberry Pi images
+        run: make all rpi3
+
+      - name: QEMU boot and desktop smoke test
+        shell: bash
+        run: |
+          set +e
+          timeout 15s qemu-system-aarch64 \
+            -M virt,gic-version=2 -cpu cortex-a53 -m 256M \
+            -device ramfb -display none -serial stdio -monitor none -no-reboot \
+            -kernel build/peelos-virt.elf 2>&1 | tee build/qemu-smoke.log
+          qemu_status=${PIPESTATUS[0]}
+          set -e
+          if [[ "$qemu_status" -ne 0 && "$qemu_status" -ne 124 ]]; then
+            echo "QEMU exited unexpectedly with status $qemu_status."
+            exit "$qemu_status"
+          fi
+          grep -F "peelOS C desktop ready." build/qemu-smoke.log
+
+      - name: Package ISO 9660 bundle
+        run: make iso
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: peelOS-build
+          path: |
+            build/peelOS.iso
+            build/kernel8.img
+            build/peelos-virt.elf
+            build/packages/*.pepkg
+          if-no-files-found: error
+          retention-days: 30

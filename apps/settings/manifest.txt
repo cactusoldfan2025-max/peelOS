@@ -1,0 +1,6 @@
+name=Settings
+id=settings
+version=0.1.0
+type=builtin
+entry=gui
+language=c

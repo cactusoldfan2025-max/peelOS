@@ -1,0 +1,6 @@
+name=BananaNet
+id=banananet
+version=0.1.0
+type=builtin
+entry=gui
+language=c

@@ -1,0 +1,17 @@
+{
+  "name": "peelOS kernel development",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "rust-lang.rust-analyzer",
+        "ms-vscode.makefile-tools",
+        "vadimcn.vscode-lldb"
+      ]
+    }
+  }
+}
